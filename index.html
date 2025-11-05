@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <title>橙子文件下载地</title>
+    <style>
+        /* 基础重置：兼容所有浏览器 */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            font-smoothing: antialiased;
+        }
+
+        body {
+            position: relative;
+            overflow-x: hidden;
+            overflow-y: auto;
+            background: linear-gradient(135deg, #120330 0%, #1e054d 60%, #2a086e 100%);
+            color: #fff;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+            min-height: 100vh;
+            padding: 1rem 0.75rem 3rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+        }
+
+        /* 背景：简化但保留质感 */
+        .bg-grid {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: linear-gradient(rgba(255, 77, 136, 0.03) 1px, transparent 1px),
+                              linear-gradient(90deg, rgba(255, 77, 136, 0.03) 1px, transparent 1px);
+            background-size: 2rem 2rem;
+            z-index: -1;
+        }
+
+        /* 流动文字栏：兼容移动端 */
+        .flow-text-container {
+            position: sticky;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 2rem;
+            line-height: 2rem;
+            overflow: hidden;
+            z-index: 10;
+            background: rgba(18,3,48,0.95);
+            border-bottom: 1px solid rgba(255,77,136,0.15);
+            margin-bottom: 1rem;
+        }
+        .flow-text {
+            position: absolute;
+            white-space: nowrap;
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: rgba(255, 138, 101, 0.95);
+            animation: textFlow 15s linear infinite;
+            padding-right: 100vw;
+        }
+
+        /* 顶部状态栏：简单显示 */
+        .status-bar {
+            width: 100%;
+            max-width: 40rem;
+            height: 1.8rem;
+            line-height: 1.8rem;
+            background: rgba(255,255,255,0.05);
+            border-radius: 0.4rem;
+            font-size: 0.7rem;
+            color: rgba(255,255,255,0.8);
+            text-align: center;
+            margin-bottom: 1.2rem;
+        }
+
+        /* 标题区：确保显示 */
+        .title-wrap {
+            text-align: center;
+            margin-bottom: 2rem;
+            width: 100%;
+            max-width: 40rem;
+            padding: 0 0.5rem;
+        }
+        h1 {
+            font-size: clamp(1.5rem, 5vw, 2rem);
+            margin-bottom: 0.6rem;
+            letter-spacing: 0.12rem;
+            font-weight: 700;
+            color: #ff6b5b;
+            text-shadow: 0 0 6px rgba(255, 107, 91, 0.6);
+        }
+        h1::after {
+            content: "";
+            display: block;
+            width: 40%;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, #ff6b5b, transparent);
+            margin: 0.6rem auto 0;
+        }
+        .title-tip {
+            font-size: clamp(0.75rem, 2vw, 0.85rem);
+            color: rgba(255, 255, 255, 0.9);
+            margin-top: 0.8rem;
+        }
+
+        /* 卡片容器：确保100%显示 */
+        .card-container {
+            width: 100%;
+            max-width: 40rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.2rem;
+            margin-bottom: 2.5rem;
+        }
+        .link-card {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 77, 136, 0.15);
+            border-radius: 1rem;
+            padding: clamp(1.2rem, 3vw, 1.5rem);
+            box-shadow: 0 6px 20px rgba(255, 77, 136, 0.06);
+            position: relative;
+        }
+        .link-card::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: linear-gradient(90deg, #ff4d88, transparent);
+        }
+
+        /* 卡片差异化配色 */
+        .link-card:nth-child(2) {
+            border-color: rgba(64, 224, 208, 0.15);
+        }
+        .link-card:nth-child(2)::before {
+            background: linear-gradient(90deg, #40e0d0, transparent);
+        }
+        .link-card:nth-child(3) {
+            border-color: rgba(201, 160, 220, 0.15);
+        }
+        .link-card:nth-child(3)::before {
+            background: linear-gradient(90deg, #c9a0dc, transparent);
+        }
+        .link-card:nth-child(4) {
+            border-color: rgba(100, 149, 237, 0.15);
+        }
+        .link-card:nth-child(4)::before {
+            background: linear-gradient(90deg, #6495ed, transparent);
+        }
+        /* 快手卡片专属样式 */
+        .link-card:nth-child(5) {
+            border-color: rgba(255, 153, 0, 0.15);
+            box-shadow: 0 6px 20px rgba(255, 153, 0, 0.06);
+        }
+        .link-card:nth-child(5)::before {
+            background: linear-gradient(90deg, #FF9900, transparent);
+        }
+
+        /* 卡片内容：简单兼容 */
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            margin-bottom: 1rem;
+        }
+        .card-avatar {
+            width: clamp(2rem, 5vw, 2.5rem);
+            height: clamp(2rem, 5vw, 2.5rem);
+            border-radius: 0.6rem;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .card-title {
+            font-size: clamp(1rem, 3vw, 1.2rem);
+            font-weight: 600;
+            color: #fff;
+        }
+        .link-card:nth-child(2) .card-title { color: #40e0d0; }
+        .link-card:nth-child(3) .card-title { color: #c9a0dc; }
+        .link-card:nth-child(4) .card-title { color: #6495ed; }
+        .link-card:nth-child(5) .card-title { color: #FF9900; }
+
+        .card-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.8rem;
+            margin-top: 0.5rem;
+            font-size: 0.7rem;
+            color: rgba(255,255,255,0.6);
+        }
+        .meta-item {
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+        }
+        .meta-icon {
+            width: 0.8rem;
+            height: 0.8rem;
+            fill: currentColor;
+        }
+
+        /* 按钮：无复杂动画，确保点击 */
+        .link-btn {
+            width: 100%;
+            padding: clamp(0.8rem, 2vw, 1rem);
+            border: none;
+            border-radius: 0.6rem;
+            font-size: clamp(0.9rem, 2.5vw, 1.05rem);
+            font-weight: 600;
+            color: #fff;
+            background: linear-gradient(90deg, #ff4d88, #ff8a65);
+            cursor: pointer;
+            text-align: center;
+            text-decoration: none;
+            display: block;
+        }
+        .link-card:nth-child(2) .link-btn {
+            background: linear-gradient(90deg, #40e0d0, #87ceeb);
+        }
+        .link-card:nth-child(3) .link-btn {
+            background: linear-gradient(90deg, #c9a0dc, #e6e6fa);
+            color: #333;
+        }
+        .link-card:nth-child(4) .link-btn {
+            background: linear-gradient(90deg, #6495ed, #b1cdfa);
+        }
+        .link-card:nth-child(5) .link-btn {
+            background: linear-gradient(90deg, #FF9900, #FFB366);
+            color: #fff;
+        }
+
+        /* 说明文字：确保可读 */
+        .card-desc {
+            font-size: clamp(0.75rem, 2vw, 0.85rem);
+            color: rgba(255, 255, 255, 0.95);
+            margin-top: 0.8rem;
+            font-weight: 500;
+            line-height: 1.5;
+        }
+        .card-desc strong {
+            color: #ff8a65;
+            font-weight: 600;
+        }
+        .link-card:nth-child(2) .card-desc strong { color: #40e0d0; }
+        .link-card:nth-child(3) .card-desc strong { color: #c9a0dc; }
+        .link-card:nth-child(4) .card-desc strong { color: #6495ed; }
+        .link-card:nth-child(5) .card-desc strong { color: #FF9900; }
+
+        /* 回到顶部按钮：简单显示 */
+        .back-to-top {
+            position: fixed;
+            bottom: 1.5rem;
+            right: 1.5rem;
+            width: 2.5rem;
+            height: 2.5rem;
+            border-radius: 50%;
+            background: #ff4d88;
+            border: none;
+            color: #fff;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+        }
+
+        /* 流动文字动画：简单兼容 */
+        @keyframes textFlow {
+            0% { transform: translateX(100%); }
+            100% { transform: translateX(-100%); }
+        }
+    </style>
+</head>
+<body>
+    <!-- 背景层 -->
+    <div class="bg-grid"></div>
+
+    <!-- 流动文字栏 -->
+    <div class="flow-text-container">
+        <div class="flow-text">
+            公益文件,稳定性低,请谨慎使用❗️❗️❗️ 账号被封了,请不要找我,是你自己选择的🙄❗️❗️❗️
+        </div>
+    </div>
+
+    <!-- 顶部状态提示栏 -->
+    <div class="status-bar">
+        资源加载完成 | 点击卡片即可跳转对应功能区
+    </div>
+
+    <!-- 标题区 -->
+    <div class="title-wrap">
+        <h1>橙子文件下载地</h1>
+        <div class="title-tip">
+            官方资源聚合平台 | 安全·高速·稳定
+        </div>
+    </div>
+
+    <!-- 下载卡片区（直接显示，无懒加载） -->
+    <div class="card-container">
+        <!-- 公益文件卡片 -->
+        <div class="link-card">
+            <div class="card-header">
+                <svg class="card-avatar" viewBox="0 0 24 24" fill="rgba(255,77,136,0.7)">
+                    <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/>
+                </svg>
+                <h2 class="card-title">公益文件下载</h2>
+            </div>
+        
